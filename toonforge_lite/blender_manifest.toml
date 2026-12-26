@@ -1,0 +1,18 @@
+schema_version = "1.0.0"
+
+id = "polyforge_toonforge_lite"
+version = "1.0.1"
+name = "PolyForge ToonForge Lite"
+tagline = "1-Click Anime & Ghibli Cel Shader + Outlines for Blender"
+maintainer = "PolyForgeWorks <codesummer369@gmail.com>"
+type = "add-on"
+
+website = "https://polyforgeworks.gumroad.com/l/toonforge-lite"
+
+tags = ["Material", "Lighting", "Render"]
+
+blender_version_min = "4.2.0"
+
+license = [
+  "SPDX:GPL-3.0-or-later",
+]
