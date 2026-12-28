@@ -3,7 +3,7 @@
 bl_info = {
     "name": "ToonForge Lite",
     "author": "PolyForgeWorks",
-    "version": (1, 0, 0),
+    "version": (1, 0, 2),
     "blender": (4, 2, 0),
     "location": "View3D > Sidebar (N) > ToonForge",
     "description": "Free 1-Click Anime & Ghibli Cel Shader + Shadow-Free Inverted-Hull Outlines for Blender 4.2 - 5.3+",
@@ -174,6 +174,16 @@ class TOONFORGELITE_PT_main(Panel):
         prow.scale_y = 1.25
         op = prow.operator("wm.url_open", text="Unlock Pro — $14.25 (25% OFF)", icon="URL")
         op.url = "https://polyforgeworks.gumroad.com/l/toonforge-pro/LITE2PRO25"
+
+        # Clean Support & Feedback contact (email + GitHub issues)
+        fbox = layout.box()
+        fbox.label(text="Need Help or Feature Request?", icon="HELP")
+        fbox.label(text="Email: codesummer369@gmail.com")
+        frow = fbox.row(align=True)
+        eop = frow.operator("wm.url_open", text="Email Support", icon="GREASEPENCIL")
+        eop.url = "mailto:codesummer369@gmail.com?subject=ToonForge%20Lite%20Feedback"
+        gop = frow.operator("wm.url_open", text="GitHub Issues", icon="URL")
+        gop.url = "https://github.com/PolyForgeWorks/ToonForge-Lite/issues"
 
 
 CLASSES = (
