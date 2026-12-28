@@ -1,6 +1,6 @@
-ToonForge Lite v1.0.1 (Free — Blender 4.2 – 5.3+ EEVEE)
+ToonForge Lite v1.0.2 (Free — Blender 4.2 – 5.3+ EEVEE)
 =======================================================
-By PolyForgeWorks (codesummer369@gmail.com)
+By PolyForgeWorks — Support & Feedback: codesummer369@gmail.com
 
 What's Included (100% Free):
 - 2 Master NPR Styles: Japanese Cel Anime & Ghibli Painterly
