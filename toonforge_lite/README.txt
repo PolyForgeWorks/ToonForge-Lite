@@ -1,17 +1,17 @@
-ToonForge Lite v1.0.2 (Free — Blender 4.2 – 5.3+ EEVEE)
-=======================================================
-By PolyForgeWorks — Support & Feedback: codesummer369@gmail.com
+ToonForge Lite v1.1.0 (FREE Open-Source GPL-3.0 — Blender 4.2 - 5.3+)
+=====================================================================
 
-What's Included (100% Free):
-- 2 Master NPR Styles: Japanese Cel Anime & Ghibli Painterly
-- Preserves existing PBR Image Textures AND Alpha Transparency (eyelashes, hair cards, lace!)
-- Shadow-Free Inverted-Hull Outlines (EEVEE shadow-ray bypass)
-- 1-Click Anime Lights & Sky Rig
-- 1-Click Non-Destructive Revert to Original PBR
+Free 1-Click Anime & Ghibli Cel Shader + Shadow-Free Outlines + Anime Face Normal Fix.
 
-Install in Blender 4.2 – 5.3+:
-Edit -> Preferences -> Get Extensions -> (top-right dropdown) Install from Disk -> select this .zip!
+What's New in v1.1.0:
+- NEW: 1-Click Fix Anime Face Shadows (eliminates jagged nose/cheek cel shadows via automatic spherical Data Transfer normal proxy + live Smoothness slider)
+- NEW: Live Sun Angle & Elevation dials + Sharp Anime / Soft Ghibli shadow toggle directly in N-panel
+- NEW: Sync Look to All Selected Materials (batch-syncs cel settings across multi-material VRoid/anime characters while keeping each slot's unique textures)
 
-Exclusive Lite-User 25% OFF Upgrade to ToonForge Pro ($14.25 Personal, lifetime license):
-Unlock all 6 styles (Spider-Verse Comic Halftones, Arcane Hand-Painted, Monochrome Manga Ink 45° Cross-Hatching, Cyberpunk Neon) + Grease Pencil 3.0 Line Art!
-https://polyforgeworks.gumroad.com/l/toonforge-pro/LITE2PRO25 (Code: LITE2PRO25)
+Installation:
+1. Edit > Preferences > Get Extensions > (v) Install from Disk...
+2. Select polyforge_toonforge_lite-1.1.0.zip
+3. Press N in the 3D Viewport > ToonForge tab
+
+GitHub: https://github.com/PolyForgeWorks/ToonForge-Lite
+Support: codesummer369@gmail.com
