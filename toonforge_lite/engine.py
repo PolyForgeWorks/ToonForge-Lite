@@ -353,8 +353,21 @@ def ensure_outline_material(color=(0.10, 0.05, 0.16, 1.0)):
     return mat
 
 
+def _should_skip_outline_for_alpha_mesh(obj):
+    mats = [s.material for s in obj.material_slots if s.material and s.material.name != OUTLINE_MAT_NAME]
+    if not mats:
+        return False
+    if all(m.node_tree and m.node_tree.nodes.get("ToonForge_AlphaMix") is not None for m in mats):
+        return True
+    nm = obj.name.lower()
+    return any(k in nm for k in ("eyelash", "eyebrow", "highlight", "cornea", "iris"))
+
+
 def apply_outline(obj, thickness=0.011, color=(0.10, 0.05, 0.16, 1.0)):
     if obj is None or obj.type != "MESH":
+        return None
+    if _should_skip_outline_for_alpha_mesh(obj):
+        remove_outline(obj)
         return None
     ink = ensure_outline_material(color)
     if len(obj.data.materials) == 0:
@@ -363,8 +376,11 @@ def apply_outline(obj, thickness=0.011, color=(0.10, 0.05, 0.16, 1.0)):
     if ink_idx is None:
         obj.data.materials.append(ink)
         ink_idx = len(obj.data.materials) - 1
+    dims = obj.dimensions
+    diag = (dims.x ** 2 + dims.y ** 2 + dims.z ** 2) ** 0.5
+    safe_t = min(abs(thickness), max(0.0008, diag * 0.0032)) if diag > 1e-4 else abs(thickness)
     mod = obj.modifiers.get(OUTLINE_MOD_NAME) or obj.modifiers.new(OUTLINE_MOD_NAME, "SOLIDIFY")
-    mod.thickness = -abs(thickness)
+    mod.thickness = -safe_t
     mod.offset = 1.0
     mod.use_even_offset = True
     mod.use_rim = False
@@ -443,3 +459,98 @@ def setup_npr_scene(context):
     nt.links.new(bg_c.outputs["Background"], mix.inputs[2])
     nt.links.new(mix.outputs["Shader"], out.inputs["Surface"])
     scene.world = world
+
+
+FACE_NORMAL_MOD_NAME = "TFL_AnimeFaceNormals"
+
+
+def update_lite_sun_direction(azimuth_deg=-42.0, elevation_deg=38.0, soft_shadow=False):
+    sun_obj = bpy.data.objects.get("TF_Lite_KeySun")
+    if sun_obj is None or sun_obj.type != "LIGHT":
+        return False
+    az = math.radians(azimuth_deg)
+    el = math.radians(max(5.0, min(85.0, elevation_deg)))
+    src = Vector((
+        math.cos(el) * math.sin(az),
+        -math.cos(el) * math.cos(az),
+        math.sin(el),
+    ))
+    sun_obj.rotation_euler = (-src).to_track_quat("-Z", "Y").to_euler()
+    sun_obj.data.angle = math.radians(12.0 if soft_shadow else 1.2)
+    return True
+
+
+def _face_proxy_name(obj):
+    return f"TFL_FaceNormalProxy_{obj.name}"
+
+
+def apply_face_normal_fix(context, obj, smoothness=0.85):
+    if obj is None or obj.type != "MESH":
+        return None
+    proxy_name = _face_proxy_name(obj)
+    proxy = bpy.data.objects.get(proxy_name)
+    if proxy is None:
+        pts = [Vector(c) for c in obj.bound_box]
+        mn = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+        mx = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+        ctr_local = (mn + mx) * 0.5
+        radius = max(0.15, (mx - mn).length * 0.55)
+
+        mesh = bpy.data.meshes.new(f"{proxy_name}_Mesh")
+        import bmesh
+        bm = bmesh.new()
+        bmesh.ops.create_uvsphere(bm, u_segments=32, v_segments=16, radius=radius)
+        bm.to_mesh(mesh)
+        bm.free()
+        for poly in mesh.polygons:
+            poly.use_smooth = True
+
+        proxy = bpy.data.objects.new(proxy_name, mesh)
+        context.scene.collection.objects.link(proxy)
+        proxy.parent = obj
+        proxy.location = ctr_local
+        proxy.hide_viewport = True
+        proxy.hide_render = True
+        proxy.display_type = "WIRE"
+
+    mod = obj.modifiers.get(FACE_NORMAL_MOD_NAME) or obj.modifiers.new(FACE_NORMAL_MOD_NAME, "DATA_TRANSFER")
+    mod.object = proxy
+    mod.use_loop_data = True
+    mod.data_types_loops = {"CUSTOM_NORMAL"}
+    mod.loop_mapping = "POLYINTERP_NEAREST"
+    mod.mix_mode = "REPLACE"
+    mod.mix_factor = max(0.0, min(1.0, float(smoothness)))
+    try:
+        idx = list(obj.modifiers).index(mod)
+        if idx > 0:
+            obj.modifiers.move(idx, 0)
+    except Exception:
+        pass
+    return mod
+
+
+def update_face_normal_smoothness(obj, smoothness):
+    if obj and obj.type == "MESH":
+        mod = obj.modifiers.get(FACE_NORMAL_MOD_NAME)
+        if mod:
+            mod.mix_factor = max(0.0, min(1.0, float(smoothness)))
+            return True
+    return False
+
+
+def remove_face_normal_fix(obj):
+    if obj is None or obj.type != "MESH":
+        return False
+    removed = False
+    mod = obj.modifiers.get(FACE_NORMAL_MOD_NAME)
+    if mod:
+        obj.modifiers.remove(mod)
+        removed = True
+    proxy = bpy.data.objects.get(_face_proxy_name(obj))
+    if proxy:
+        data = proxy.data
+        bpy.data.objects.remove(proxy, do_unlink=True)
+        if data and data.users == 0:
+            bpy.data.meshes.remove(data)
+        removed = True
+    return removed
