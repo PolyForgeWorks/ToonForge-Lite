@@ -1,9 +1,9 @@
 schema_version = "1.0.0"
 
 id = "polyforge_toonforge_lite"
-version = "1.0.2"
+version = "1.1.0"
 name = "PolyForge ToonForge Lite"
-tagline = "1-Click Anime & Ghibli Cel Shader + Outlines for Blender"
+tagline = "Free 1-Click Anime & Ghibli Cel Shader, Outlines & Face Normal Fix"
 maintainer = "PolyForgeWorks <codesummer369@gmail.com>"
 type = "add-on"
 
