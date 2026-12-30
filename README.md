@@ -11,6 +11,14 @@ Stop wiring 40-node NPR shader graphs by hand! **ToonForge Lite** non-destructiv
 - **1-Click Anime Light Rig & Stylized Sky**
 - **100% Non-Destructive**: Click **Revert to Original PBR** anytime to restore your original Principled BSDF materials cleanly
 
+
+## What's New in v1.1.0
+
+- **1-Click Fix Anime Face Shadows**: Eliminates harsh jagged nose/cheek cel shadows on VRoid & anime characters via an automatic hidden spherical `DATA_TRANSFER` custom-normal proxy with a live `Smoothness` slider.
+- **VRoid-Safe Smart Auto-Outline Guard**: Automatically skips alpha-cutout eyelash/eyebrow/eye-highlight cards and clamps outline thickness to mesh scale so character faces never get buried by thick ink shells.
+- **Live Sun Angle & Elevation Dial**: Sweep cel shadows across your character directly from the `ToonForge` N-panel, plus a 1-click **Sharp Anime vs. Soft Ghibli Shadows** toggle.
+- **Sync Look to All Selected Materials**: Copy shadow threshold, softness, tint, brush, and rim settings across multi-material characters in one click while preserving every slot's unique textures.
+
 ## Installation (Blender 4.2 – 5.3+)
 1. Download **`polyforge_toonforge_lite-1.0.1.zip`** from [**Releases**](https://github.com/PolyForgeWorks/ToonForge-Lite/releases/latest) (also available on [Gumroad](https://polyforgeworks.gumroad.com/l/toonforge-lite) & [itch.io](https://polyforgeworks.itch.io/toonforge-lite)).
 2. Open Blender → `Edit` → `Preferences` → `Get Extensions` → Top-right arrow (`v`) → **`Install from Disk...`**
