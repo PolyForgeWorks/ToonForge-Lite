@@ -3,10 +3,10 @@
 bl_info = {
     "name": "ToonForge Lite",
     "author": "PolyForgeWorks",
-    "version": (1, 0, 2),
+    "version": (1, 1, 0),
     "blender": (4, 2, 0),
     "location": "View3D > Sidebar (N) > ToonForge",
-    "description": "Free 1-Click Anime & Ghibli Cel Shader + Shadow-Free Inverted-Hull Outlines for Blender 4.2 - 5.3+",
+    "description": "Free 1-Click Anime & Ghibli Cel Shader + Outlines + Anime Face Normal Fix & Live Sun Dial (Blender 4.2 - 5.3+)",
     "category": "Material",
 }
 
@@ -27,6 +27,21 @@ def _on_outline_change(self, context):
             em = next((n for n in mat.node_tree.nodes if n.type == "EMISSION"), None)
             if em:
                 em.inputs["Color"].default_value = tuple(self.outline_color)
+
+
+def _on_light_change(self, context):
+    engine.update_lite_sun_direction(
+        azimuth_deg=self.sun_azimuth,
+        elevation_deg=self.sun_elevation,
+        soft_shadow=self.soft_ghibli_shadows,
+    )
+
+
+def _on_face_smooth_change(self, context):
+    for obj in context.selected_objects:
+        engine.update_face_normal_smoothness(obj, self.face_normal_smoothness)
+    if context.active_object:
+        engine.update_face_normal_smoothness(context.active_object, self.face_normal_smoothness)
 
 
 class ToonForgeLiteProps(PropertyGroup):
@@ -52,6 +67,34 @@ class ToonForgeLiteProps(PropertyGroup):
         max=1.0,
         default=(0.10, 0.05, 0.16, 1.0),
         update=_on_outline_change,
+    )
+    # v1.1.0 Live Sun Dial & Anime Face Normal Smoother
+    sun_azimuth: FloatProperty(
+        name="Sun Angle",
+        default=-42.0,
+        min=-180.0,
+        max=180.0,
+        update=_on_light_change,
+    )
+    sun_elevation: FloatProperty(
+        name="Sun Elevation",
+        default=38.0,
+        min=5.0,
+        max=85.0,
+        update=_on_light_change,
+    )
+    soft_ghibli_shadows: BoolProperty(
+        name="Soft Ghibli Shadows",
+        default=False,
+        update=_on_light_change,
+    )
+    face_normal_smoothness: FloatProperty(
+        name="Face Shadow Smoothness",
+        default=0.85,
+        min=0.0,
+        max=1.0,
+        subtype="FACTOR",
+        update=_on_face_smooth_change,
     )
     status_text: StringProperty(name="Status", default="Ready")
 
@@ -115,13 +158,96 @@ class TOONFORGELITE_OT_setup_scene(Operator):
     bl_options = {"REGISTER", "UNDO"}
 
     def execute(self, context):
+        props = context.scene.toonforge_lite
         engine.setup_npr_scene(context)
-        context.scene.toonforge_lite.status_text = "Anime Light Rig & Sky ready!"
+        engine.update_lite_sun_direction(
+            azimuth_deg=props.sun_azimuth,
+            elevation_deg=props.sun_elevation,
+            soft_shadow=props.soft_ghibli_shadows,
+        )
+        props.status_text = "Anime Light Rig & Sky ready!"
+        return {"FINISHED"}
+
+
+class TOONFORGELITE_OT_fix_face_normals(Operator):
+    bl_idname = "toonforgelite.fix_face_normals"
+    bl_label = "1-Click Fix Anime Face Shadows"
+    bl_description = "Smooth harsh nose/cheek cel shadows via automatic spherical Data Transfer normals"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        props = context.scene.toonforge_lite
+        objs = [o for o in context.selected_objects if o.type == "MESH"]
+        if not objs and context.active_object and context.active_object.type == "MESH":
+            objs = [context.active_object]
+        if not objs:
+            self.report({"WARNING"}, "Select a character head or mesh first")
+            return {"CANCELLED"}
+        for obj in objs:
+            engine.apply_face_normal_fix(context, obj, smoothness=props.face_normal_smoothness)
+        props.status_text = f"Smoothed anime face normals on {len(objs)} mesh(es)"
+        return {"FINISHED"}
+
+
+class TOONFORGELITE_OT_remove_face_normals(Operator):
+    bl_idname = "toonforgelite.remove_face_normals"
+    bl_label = "Remove Face Normal Fix"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        objs = [o for o in context.selected_objects if o.type == "MESH"]
+        if not objs and context.active_object and context.active_object.type == "MESH":
+            objs = [context.active_object]
+        removed = sum(1 for o in objs if engine.remove_face_normal_fix(o))
+        context.scene.toonforge_lite.status_text = f"Removed face normal fix from {removed} mesh(es)"
+        return {"FINISHED"}
+
+
+class TOONFORGELITE_OT_sync_shader(Operator):
+    bl_idname = "toonforgelite.sync_shader"
+    bl_label = "Sync Look to All Selected Mats"
+    bl_description = "Copy active material cel shadow, brush & rim settings to all selected meshes (preserves each material's Base Color & textures)"
+    bl_options = {"REGISTER", "UNDO"}
+
+    SYNC_INPUTS = (
+        "Shadow Tint",
+        "Shadow Threshold",
+        "Shadow Softness",
+        "Brush Strength",
+        "Rim Strength",
+    )
+
+    def execute(self, context):
+        act = context.active_object
+        src_node = engine.find_lite_node(act.active_material) if (act and act.active_material) else None
+        if src_node is None:
+            self.report({"WARNING"}, "Active object has no ToonForge Lite material to copy from")
+            return {"CANCELLED"}
+        objs = [o for o in context.selected_objects if o.type == "MESH"]
+        if not objs and act and act.type == "MESH":
+            objs = [act]
+        synced = 0
+        seen = {act.active_material}
+        for obj in objs:
+            for slot in obj.material_slots:
+                mat = slot.material
+                if not mat or mat in seen:
+                    continue
+                seen.add(mat)
+                dst_node = engine.find_lite_node(mat)
+                if dst_node is None:
+                    continue
+                for sname in self.SYNC_INPUTS:
+                    if sname in src_node.inputs and sname in dst_node.inputs:
+                        val = src_node.inputs[sname].default_value
+                        dst_node.inputs[sname].default_value = tuple(val) if hasattr(val, "__len__") else val
+                synced += 1
+        context.scene.toonforge_lite.status_text = f"Synced shader look to {synced} material(s)"
         return {"FINISHED"}
 
 
 class TOONFORGELITE_PT_main(Panel):
-    bl_label = "ToonForge Lite"
+    bl_label = "ToonForge Lite v1.1"
     bl_idname = "TOONFORGELITE_PT_main"
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
@@ -151,6 +277,8 @@ class TOONFORGELITE_PT_main(Panel):
             col.prop(tf_node.inputs["Shadow Softness"], "default_value", text="Softness")
             col.prop(tf_node.inputs["Brush Strength"], "default_value", text="Painterly Brush")
             col.prop(tf_node.inputs["Rim Strength"], "default_value", text="Rim Light")
+            sbox.separator()
+            sbox.operator("toonforgelite.sync_shader", icon="LINKED")
 
         obox = layout.box()
         obox.label(text="3. Shadow-Free Outline", icon="MOD_SOLIDIFY")
@@ -160,15 +288,27 @@ class TOONFORGELITE_PT_main(Panel):
             obox.prop(props, "outline_thickness")
 
         lbox = layout.box()
+        lbox.label(text="4. Anime Lights & Face Normals", icon="LIGHT_SUN")
         lbox.operator("toonforgelite.setup_scene", icon="WORLD")
+        if bpy.data.objects.get("TF_Lite_KeySun"):
+            lcol = lbox.column(align=True)
+            lcol.prop(props, "sun_azimuth")
+            lcol.prop(props, "sun_elevation")
+            lcol.prop(props, "soft_ghibli_shadows")
+        lbox.separator()
+        lbox.operator("toonforgelite.fix_face_normals", icon="MESH_UVSPHERE")
+        if obj and obj.type == "MESH" and obj.modifiers.get(engine.FACE_NORMAL_MOD_NAME):
+            lbox.prop(props, "face_normal_smoothness", slider=True)
+            lbox.operator("toonforgelite.remove_face_normals", icon="X")
 
         if props.status_text:
             layout.label(text=props.status_text, icon="INFO")
 
         # Direct Lite-user exclusive 25% OFF Pro upgrade link (no nagware/popups)
         pbox = layout.box()
-        pbox.label(text="Pro Unlocks 4 More Styles + GPv3 Line Art:", icon="SOLO_ON")
+        pbox.label(text="Pro Unlocks 6 More Styles (8 Total) + GPv3:", icon="SOLO_ON")
         pbox.label(text="• Spider-Verse Halftones  • Manga 45° Hatch")
+        pbox.label(text="• 90s Retro OVA Anime     • Watercolor Wash")
         pbox.label(text="• Arcane Hand-Painted     • Cyberpunk Neon")
         prow = pbox.row()
         prow.scale_y = 1.25
@@ -191,6 +331,9 @@ CLASSES = (
     TOONFORGELITE_OT_apply,
     TOONFORGELITE_OT_revert,
     TOONFORGELITE_OT_setup_scene,
+    TOONFORGELITE_OT_fix_face_normals,
+    TOONFORGELITE_OT_remove_face_normals,
+    TOONFORGELITE_OT_sync_shader,
     TOONFORGELITE_PT_main,
 )
 
