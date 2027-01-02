@@ -1,17 +1,25 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-"""ToonForge Lite Core NPR Shader & Shadow-Free Inverted-Hull Outline Engine (Blender 4.2 - 5.3+)."""
+"""ToonForge Lite v2.0 Core NPR Shader & Shadow-Free Outline Engine (Blender 4.2 - 5.3+).
+
+v2.0 Upgrades:
+- Light-Hue Preserving Cel Shading ('Light Color Tint')
+- Smart Emissive & Glass Protection (never turns lamps, screens or clear windows into opaque clay)
+- Smarter tiny-prop outline clamping + auto-skip on emissive & glass meshes
+"""
 
 import math
 import bpy
 from mathutils import Vector
 
-CORE_GROUP_NAME = "ToonForge_Lite_Core"
+CORE_GROUP_NAME = "ToonForge_Lite_Core_v2"
 NODE_NAME_CORE = "TF_Lite_Core"
+NODE_NAME_BACKUP = "TFL_Orig_Surface_Backup"
 OUTLINE_MOD_NAME = "TF_Lite_Outline"
 OUTLINE_MAT_NAME = "TF_Lite_Ink"
 LIGHT_COL_NAME = "TF_Lite_Lights"
 WORLD_NAME = "TF_Lite_Sky"
+FACE_NORMAL_MOD_NAME = "TFL_AnimeFaceNormals"
 
 
 def _mix_rgba(nt, blend_type="MIX", clamp_factor=True):
@@ -81,16 +89,17 @@ def ensure_lite_core_group():
     _add_socket(iface, "Highlight Tint", "NodeSocketColor", (1.0, 0.99, 0.94, 1.0))
     _add_socket(iface, "Shadow Tint", "NodeSocketColor", (0.44, 0.34, 0.66, 1.0))
     _add_socket(iface, "Deep Shadow Tint", "NodeSocketColor", (0.18, 0.12, 0.38, 1.0))
-    _add_socket(iface, "Shadow Threshold", "NodeSocketFloat", 0.46, 0.05, 0.95)
-    _add_socket(iface, "Shadow Softness", "NodeSocketFloat", 0.012, 0.002, 0.5)
+    _add_socket(iface, "Light Color Tint", "NodeSocketFloat", 0.72, 0.0, 1.0)
+    _add_socket(iface, "Shadow Threshold", "NodeSocketFloat", 0.44, 0.05, 0.95)
+    _add_socket(iface, "Shadow Softness", "NodeSocketFloat", 0.014, 0.002, 0.5)
     _add_socket(iface, "Deep Threshold", "NodeSocketFloat", 0.16, 0.01, 0.7)
     _add_socket(iface, "Brush Strength", "NodeSocketFloat", 0.0, 0.0, 0.6)
     _add_socket(iface, "Brush Scale", "NodeSocketFloat", 6.0, 1.0, 60.0)
-    _add_socket(iface, "Rim Strength", "NodeSocketFloat", 0.95, 0.0, 2.0)
-    _add_socket(iface, "Rim Width", "NodeSocketFloat", 0.30, 0.05, 0.9)
+    _add_socket(iface, "Rim Strength", "NodeSocketFloat", 0.85, 0.0, 2.0)
+    _add_socket(iface, "Rim Width", "NodeSocketFloat", 0.28, 0.05, 0.9)
     _add_socket(iface, "Rim Softness", "NodeSocketFloat", 0.025, 0.005, 0.4)
     _add_socket(iface, "Rim Color", "NodeSocketColor", (1.0, 0.97, 0.85, 1.0))
-    _add_socket(iface, "Specular Strength", "NodeSocketFloat", 0.85, 0.0, 2.0)
+    _add_socket(iface, "Specular Strength", "NodeSocketFloat", 0.78, 0.0, 2.0)
     _add_socket(iface, "Specular Size", "NodeSocketFloat", 0.18, 0.02, 0.7)
     _add_socket(iface, "Specular Softness", "NodeSocketFloat", 0.015, 0.004, 0.3)
     _add_socket(iface, "Specular Color", "NodeSocketColor", (1.0, 0.99, 0.95, 1.0))
@@ -108,6 +117,37 @@ def ensure_lite_core_group():
     links.new(diff.outputs["BSDF"], s2rgb_diff.inputs["Shader"])
     bw_diff = nodes.new("ShaderNodeRGBToBW")
     links.new(s2rgb_diff.outputs["Color"], bw_diff.inputs["Color"])
+
+    # v2.0 Normalized Light Chromaticity Preservation
+    safe_luma = _math(ng, "MAXIMUM", val1=0.05)
+    links.new(bw_diff.outputs["Val"], safe_luma.inputs[0])
+    sep_lc = nodes.new("ShaderNodeSeparateColor")
+    links.new(s2rgb_diff.outputs["Color"], sep_lc.inputs["Color"])
+    comb_lc = nodes.new("ShaderNodeCombineColor")
+    for ch in ("Red", "Green", "Blue"):
+        div_n = _math(ng, "DIVIDE")
+        links.new(sep_lc.outputs[ch], div_n.inputs[0])
+        links.new(safe_luma.outputs[0], div_n.inputs[1])
+        cl_lo = _math(ng, "MAXIMUM", val1=0.42)
+        links.new(div_n.outputs[0], cl_lo.inputs[0])
+        cl_hi = _math(ng, "MINIMUM", val1=1.42)
+        links.new(cl_lo.outputs[0], cl_hi.inputs[0])
+        links.new(cl_hi.outputs[0], comb_lc.inputs[ch])
+
+    luma_trust = nodes.new("ShaderNodeMapRange")
+    luma_trust.clamp = True
+    luma_trust.inputs["From Min"].default_value = 0.02
+    luma_trust.inputs["From Max"].default_value = 0.25
+    links.new(bw_diff.outputs["Val"], luma_trust.inputs["Value"])
+
+    lc_amt = _math(ng, "MULTIPLY", clamp=True)
+    links.new(gin.outputs["Light Color Tint"], lc_amt.inputs[0])
+    links.new(luma_trust.outputs["Result"], lc_amt.inputs[1])
+
+    _, flh, alh, blh, lit_light_hue = _mix_rgba(ng, "MIX")
+    links.new(lc_amt.outputs[0], flh)
+    alh.default_value = (1.0, 1.0, 1.0, 1.0)
+    links.new(comb_lc.outputs["Color"], blh)
 
     ao = nodes.new("ShaderNodeAmbientOcclusion")
     ao.samples = 8
@@ -147,10 +187,15 @@ def ensure_lite_core_group():
     lit_mask = _smooth_step(ng, lum_w.outputs[0], gin.outputs["Shadow Threshold"], gin.outputs["Shadow Softness"])
     mid_mask = _smooth_step(ng, lum_w.outputs[0], gin.outputs["Deep Threshold"], gin.outputs["Shadow Softness"])
 
+    _, f10, a10, b10, res_lit0 = _mix_rgba(ng, "MULTIPLY")
+    f10.default_value = 1.0
+    links.new(gin.outputs["Base Color"], a10)
+    links.new(gin.outputs["Highlight Tint"], b10)
+
     _, f1, a1, b1, res_lit = _mix_rgba(ng, "MULTIPLY")
     f1.default_value = 1.0
-    links.new(gin.outputs["Base Color"], a1)
-    links.new(gin.outputs["Highlight Tint"], b1)
+    links.new(res_lit0, a1)
+    links.new(lit_light_hue, b1)
 
     _, f2, a2, b2, res_sh = _mix_rgba(ng, "MULTIPLY")
     f2.default_value = 1.0
@@ -177,11 +222,9 @@ def ensure_lite_core_group():
     r_th = _math(ng, "SUBTRACT", clamp=True, val0=1.0)
     links.new(gin.outputs["Rim Width"], r_th.inputs[1])
     r_edge = _smooth_step(ng, lw.outputs["Facing"], r_th.outputs[0], gin.outputs["Rim Softness"])
-    l_boost = _math(ng, "MAXIMUM", clamp=True, val1=0.12)
-    links.new(lit_mask, l_boost.inputs[0])
     r_lit = _math(ng, "MULTIPLY", clamp=True)
     links.new(r_edge, r_lit.inputs[0])
-    links.new(l_boost.outputs[0], r_lit.inputs[1])
+    links.new(lit_mask, r_lit.inputs[1])
     r_fac = _math(ng, "MULTIPLY", clamp=True)
     links.new(r_lit.outputs[0], r_fac.inputs[0])
     links.new(gin.outputs["Rim Strength"], r_fac.inputs[1])
@@ -221,9 +264,44 @@ def find_lite_node(mat):
     if mat is None or not mat.node_tree:
         return None
     for n in mat.node_tree.nodes:
-        if n.type == "GROUP" and n.node_tree and n.node_tree.name == CORE_GROUP_NAME:
+        if n.type == "GROUP" and n.node_tree and n.node_tree.name in (CORE_GROUP_NAME, "ToonForge_Lite_Core"):
             return n
     return None
+
+
+def classify_material(mat):
+    if mat is None or not mat.node_tree:
+        return "STANDARD"
+    nt = mat.node_tree
+    out_n = next((n for n in nt.nodes if n.type == "OUTPUT_MATERIAL" and n.is_active_output), None)
+    if out_n is None:
+        out_n = next((n for n in nt.nodes if n.type == "OUTPUT_MATERIAL"), None)
+    if out_n is None:
+        return "STANDARD"
+
+    backup = nt.nodes.get(NODE_NAME_BACKUP)
+    orig_n = None
+    if backup and backup.inputs[0].is_linked:
+        orig_n = backup.inputs[0].links[0].from_node
+    elif out_n.inputs["Surface"].is_linked:
+        orig_n = out_n.inputs["Surface"].links[0].from_node
+
+    if orig_n is not None and orig_n.type == "EMISSION":
+        return "PURE_EMISSIVE"
+
+    for n in nt.nodes:
+        if n.type == "BSDF_GLASS":
+            return "GLASS"
+        if n.type == "BSDF_PRINCIPLED":
+            tw = n.inputs.get("Transmission Weight") or n.inputs.get("Transmission")
+            if tw is not None and (tw.is_linked or tw.default_value > 0.35):
+                return "GLASS"
+            em_s = n.inputs.get("Emission Strength")
+            if em_s is not None and (em_s.is_linked or em_s.default_value > 0.05):
+                em_c = n.inputs.get("Emission Color") or n.inputs.get("Emission")
+                if em_c is not None and (em_c.is_linked or sum(em_c.default_value[:3]) > 0.02):
+                    return "HYBRID_EMISSIVE"
+    return "STANDARD"
 
 
 def convert_material_to_toon(mat, preset_dict):
@@ -231,8 +309,13 @@ def convert_material_to_toon(mat, preset_dict):
         mat.use_nodes = True
     nt = mat.node_tree
     nodes, links = nt.nodes, nt.links
-    ng = ensure_lite_core_group()
 
+    kind = classify_material(mat)
+    # Lite v2.0 automatically protects pure emissive & glass materials from turning into opaque clay!
+    if kind in ("PURE_EMISSIVE", "GLASS"):
+        return kind
+
+    ng = ensure_lite_core_group()
     out_node = next((n for n in nodes if n.type == "OUTPUT_MATERIAL" and n.is_active_output), None)
     if out_node is None:
         out_node = next((n for n in nodes if n.type == "OUTPUT_MATERIAL"), None)
@@ -240,10 +323,23 @@ def convert_material_to_toon(mat, preset_dict):
         out_node = nodes.new("ShaderNodeOutputMaterial")
 
     tf_node = find_lite_node(mat)
+    if tf_node is not None and tf_node.node_tree.name != CORE_GROUP_NAME:
+        tf_node.node_tree = ng
+
     if tf_node is None:
+        if nodes.get(NODE_NAME_BACKUP) is None and out_node.inputs["Surface"].is_linked:
+            rr = nodes.new("NodeReroute")
+            rr.name = NODE_NAME_BACKUP
+            rr.location = (out_node.location.x - 120, out_node.location.y - 240)
+            links.new(out_node.inputs["Surface"].links[0].from_socket, rr.inputs[0])
+
         orig_color = None
         orig_link = None
         orig_alpha_link = None
+        orig_em_col = None
+        orig_em_link = None
+        orig_em_str = 0.0
+        orig_em_str_link = None
         for n in nodes:
             if n.type == "BSDF_PRINCIPLED":
                 bc = n.inputs.get("Base Color")
@@ -255,10 +351,24 @@ def convert_material_to_toon(mat, preset_dict):
                 al = n.inputs.get("Alpha")
                 if al is not None and al.is_linked:
                     orig_alpha_link = al.links[0].from_socket
+                if kind == "HYBRID_EMISSIVE":
+                    ec = n.inputs.get("Emission Color") or n.inputs.get("Emission")
+                    es = n.inputs.get("Emission Strength")
+                    if ec is not None:
+                        if ec.is_linked:
+                            orig_em_link = ec.links[0].from_socket
+                        else:
+                            orig_em_col = tuple(ec.default_value)
+                    if es is not None:
+                        if es.is_linked:
+                            orig_em_str_link = es.links[0].from_socket
+                        else:
+                            orig_em_str = float(es.default_value)
                 break
+
         tf_node = nodes.new("ShaderNodeGroup")
         tf_node.name = NODE_NAME_CORE
-        tf_node.label = "ToonForge Lite Core"
+        tf_node.label = "ToonForge Lite Core v2"
         tf_node.node_tree = ng
         tf_node.location = (out_node.location.x - 320, out_node.location.y + 180)
         if orig_link is not None:
@@ -266,25 +376,41 @@ def convert_material_to_toon(mat, preset_dict):
         elif orig_color is not None:
             tf_node.inputs["Base Color"].default_value = orig_color
 
-        # Preserve Alpha transparency (eyelashes, hair cards, lace on anime/VRM characters!)
+        final_sock = tf_node.outputs["Shader"]
+        if kind == "HYBRID_EMISSIVE" and (orig_em_link or orig_em_col):
+            em_n = nodes.new("ShaderNodeEmission")
+            em_n.name = "ToonForge_EmissivePreserved"
+            if orig_em_link is not None:
+                links.new(orig_em_link, em_n.inputs["Color"])
+            else:
+                em_n.inputs["Color"].default_value = orig_em_col
+            if orig_em_str_link is not None:
+                links.new(orig_em_str_link, em_n.inputs["Strength"])
+            else:
+                em_n.inputs["Strength"].default_value = max(0.2, orig_em_str)
+            add_s = nodes.new("ShaderNodeAddShader")
+            add_s.name = "ToonForge_EmissiveAdd"
+            links.new(final_sock, add_s.inputs[0])
+            links.new(em_n.outputs["Emission"], add_s.inputs[1])
+            final_sock = add_s.outputs["Shader"]
+
         if orig_alpha_link is not None:
             tr = nodes.new("ShaderNodeBsdfTransparent")
             tr.name = "ToonForge_AlphaTrans"
-            tr.location = (out_node.location.x - 320, out_node.location.y + 40)
             mix_a = nodes.new("ShaderNodeMixShader")
             mix_a.name = "ToonForge_AlphaMix"
-            mix_a.location = (out_node.location.x - 140, out_node.location.y + 120)
             links.new(orig_alpha_link, mix_a.inputs["Fac"])
             links.new(tr.outputs["BSDF"], mix_a.inputs[1])
-            links.new(tf_node.outputs["Shader"], mix_a.inputs[2])
-            links.new(mix_a.outputs["Shader"], out_node.inputs["Surface"])
-        else:
-            links.new(tf_node.outputs["Shader"], out_node.inputs["Surface"])
+            links.new(final_sock, mix_a.inputs[2])
+            final_sock = mix_a.outputs["Shader"]
+
+        links.new(final_sock, out_node.inputs["Surface"])
 
     mapping = {
         "Highlight Tint": "highlight_tint",
         "Shadow Tint": "shadow_tint",
         "Deep Shadow Tint": "deep_shadow_tint",
+        "Light Color Tint": "light_color_tint",
         "Shadow Threshold": "shadow_threshold",
         "Shadow Softness": "shadow_softness",
         "Deep Threshold": "deep_threshold",
@@ -303,7 +429,7 @@ def convert_material_to_toon(mat, preset_dict):
     for sock_name, key in mapping.items():
         if sock_name in tf_node.inputs and key in preset_dict:
             tf_node.inputs[sock_name].default_value = preset_dict[key]
-    return tf_node
+    return "CONVERTED"
 
 
 def revert_material_to_pbr(mat):
@@ -314,11 +440,16 @@ def revert_material_to_pbr(mat):
     if tf_node is None:
         return False
     out_node = next((n for n in nt.nodes if n.type == "OUTPUT_MATERIAL"), None)
-    bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
-    if out_node and bsdf:
-        nt.links.new(bsdf.outputs["BSDF"], out_node.inputs["Surface"])
+    backup = nt.nodes.get(NODE_NAME_BACKUP)
+    if out_node:
+        if backup and backup.inputs[0].is_linked:
+            nt.links.new(backup.inputs[0].links[0].from_socket, out_node.inputs["Surface"])
+        else:
+            bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+            if bsdf:
+                nt.links.new(bsdf.outputs["BSDF"], out_node.inputs["Surface"])
     nt.nodes.remove(tf_node)
-    for aux_name in ("ToonForge_AlphaMix", "ToonForge_AlphaTrans"):
+    for aux_name in ("ToonForge_AlphaMix", "ToonForge_AlphaTrans", "ToonForge_EmissiveAdd", "ToonForge_EmissivePreserved", NODE_NAME_BACKUP):
         aux = nt.nodes.get(aux_name)
         if aux is not None:
             nt.nodes.remove(aux)
@@ -353,20 +484,21 @@ def ensure_outline_material(color=(0.10, 0.05, 0.16, 1.0)):
     return mat
 
 
-def _should_skip_outline_for_alpha_mesh(obj):
+def _should_skip_outline(obj):
     mats = [s.material for s in obj.material_slots if s.material and s.material.name != OUTLINE_MAT_NAME]
-    if not mats:
-        return False
-    if all(m.node_tree and m.node_tree.nodes.get("ToonForge_AlphaMix") is not None for m in mats):
-        return True
+    if mats:
+        if all(m.node_tree and m.node_tree.nodes.get("ToonForge_AlphaMix") is not None for m in mats):
+            return True
+        if {classify_material(m) for m in mats}.issubset({"PURE_EMISSIVE", "GLASS"}):
+            return True
     nm = obj.name.lower()
-    return any(k in nm for k in ("eyelash", "eyebrow", "highlight", "cornea", "iris"))
+    return any(k in nm for k in ("eyelash", "eyebrow", "highlight", "cornea", "iris", "bokeh", "backdrop", "skyline", "lantern", "bulb", "windowglass"))
 
 
-def apply_outline(obj, thickness=0.011, color=(0.10, 0.05, 0.16, 1.0)):
+def apply_outline(obj, thickness=0.008, color=(0.10, 0.05, 0.16, 1.0)):
     if obj is None or obj.type != "MESH":
         return None
-    if _should_skip_outline_for_alpha_mesh(obj):
+    if _should_skip_outline(obj):
         remove_outline(obj)
         return None
     ink = ensure_outline_material(color)
@@ -378,7 +510,8 @@ def apply_outline(obj, thickness=0.011, color=(0.10, 0.05, 0.16, 1.0)):
         ink_idx = len(obj.data.materials) - 1
     dims = obj.dimensions
     diag = (dims.x ** 2 + dims.y ** 2 + dims.z ** 2) ** 0.5
-    safe_t = min(abs(thickness), max(0.0008, diag * 0.0032)) if diag > 1e-4 else abs(thickness)
+    ratio = 0.0020 if diag < 0.45 else 0.0028
+    safe_t = min(abs(thickness), max(0.0006, diag * ratio)) if diag > 1e-4 else abs(thickness)
     mod = obj.modifiers.get(OUTLINE_MOD_NAME) or obj.modifiers.new(OUTLINE_MOD_NAME, "SOLIDIFY")
     mod.thickness = -safe_t
     mod.offset = 1.0
@@ -459,9 +592,6 @@ def setup_npr_scene(context):
     nt.links.new(bg_c.outputs["Background"], mix.inputs[2])
     nt.links.new(mix.outputs["Shader"], out.inputs["Surface"])
     scene.world = world
-
-
-FACE_NORMAL_MOD_NAME = "TFL_AnimeFaceNormals"
 
 
 def update_lite_sun_direction(azimuth_deg=-42.0, elevation_deg=38.0, soft_shadow=False):
