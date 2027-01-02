@@ -1,17 +1,19 @@
-ToonForge Lite v1.1.0 (FREE Open-Source GPL-3.0 — Blender 4.2 - 5.3+)
-=====================================================================
+ToonForge Lite v2.0.0 (Free Edition) — Blender 4.2 - 5.3+ Extension
+by PolyForgeWorks (codesummer369@gmail.com)
 
-Free 1-Click Anime & Ghibli Cel Shader + Shadow-Free Outlines + Anime Face Normal Fix.
+WHAT'S NEW IN v2.0.0:
+- Light-Hue Preserving Cel Shading ('Light Color Tint'): warm lamps and cool moonlight
+  naturally tint your anime & Ghibli cel bands.
+- Smart Emissive & Glass Protection: glowing screens, bulbs & clear glass windows are
+  automatically protected instead of turning into opaque clay.
+- Smarter Tiny-Prop Outline Clamping + Auto-Skip on Lights & Glass.
+- Includes Japanese Cel Anime & Ghibli Painterly styles, Live Sun Dial & Anime Face
+  Normal Smoother.
 
-What's New in v1.1.0:
-- NEW: 1-Click Fix Anime Face Shadows (eliminates jagged nose/cheek cel shadows via automatic spherical Data Transfer normal proxy + live Smoothness slider)
-- NEW: Live Sun Angle & Elevation dials + Sharp Anime / Soft Ghibli shadow toggle directly in N-panel
-- NEW: Sync Look to All Selected Materials (batch-syncs cel settings across multi-material VRoid/anime characters while keeping each slot's unique textures)
+UPGRADE TO PRO v2.0 (25% OFF for Lite users):
+Unlocks 10 Studio Styles (Shinkai Cinema, Lo-Fi Night, Spider-Verse Halftones, Manga
+Cross-Hatching, Arcane Hand-Painted, 90s OVA, Watercolor, Cyberpunk), Anime Cel-Glass,
+1-Click Convert/Revert Entire Scene & GPv3 Line Art:
+https://polyforgeworks.gumroad.com/l/toonforge-pro/LITE2PRO25
 
-Installation:
-1. Edit > Preferences > Get Extensions > (v) Install from Disk...
-2. Select polyforge_toonforge_lite-1.1.0.zip
-3. Press N in the 3D Viewport > ToonForge tab
-
-GitHub: https://github.com/PolyForgeWorks/ToonForge-Lite
-Support: codesummer369@gmail.com
+SUPPORT: codesummer369@gmail.com
