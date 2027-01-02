@@ -3,10 +3,10 @@
 bl_info = {
     "name": "ToonForge Lite",
     "author": "PolyForgeWorks",
-    "version": (1, 1, 0),
+    "version": (2, 0, 0),
     "blender": (4, 2, 0),
     "location": "View3D > Sidebar (N) > ToonForge",
-    "description": "Free 1-Click Anime & Ghibli Cel Shader + Outlines + Anime Face Normal Fix & Live Sun Dial (Blender 4.2 - 5.3+)",
+    "description": "Free 1-Click Anime & Ghibli Cel Shader (Light-Hue Preserving, Emissive/Glass-Safe Outlines & Face Normals)",
     "category": "Material",
 }
 
@@ -211,6 +211,7 @@ class TOONFORGELITE_OT_sync_shader(Operator):
 
     SYNC_INPUTS = (
         "Shadow Tint",
+        "Light Color Tint",
         "Shadow Threshold",
         "Shadow Softness",
         "Brush Strength",
@@ -247,7 +248,7 @@ class TOONFORGELITE_OT_sync_shader(Operator):
 
 
 class TOONFORGELITE_PT_main(Panel):
-    bl_label = "ToonForge Lite v1.1"
+    bl_label = "ToonForge Lite v2.0"
     bl_idname = "TOONFORGELITE_PT_main"
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
@@ -272,6 +273,8 @@ class TOONFORGELITE_PT_main(Panel):
             sbox.label(text="2. Live Shader Controls", icon="NODE_MATERIAL")
             col = sbox.column(align=True)
             col.prop(tf_node.inputs["Base Color"], "default_value", text="Base Color")
+            if "Light Color Tint" in tf_node.inputs:
+                col.prop(tf_node.inputs["Light Color Tint"], "default_value", text="Light Color Tint")
             col.prop(tf_node.inputs["Shadow Tint"], "default_value", text="Shadow Tint")
             col.prop(tf_node.inputs["Shadow Threshold"], "default_value", text="Threshold")
             col.prop(tf_node.inputs["Shadow Softness"], "default_value", text="Softness")
@@ -306,10 +309,10 @@ class TOONFORGELITE_PT_main(Panel):
 
         # Direct Lite-user exclusive 25% OFF Pro upgrade link (no nagware/popups)
         pbox = layout.box()
-        pbox.label(text="Pro Unlocks 6 More Styles (8 Total) + GPv3:", icon="SOLO_ON")
-        pbox.label(text="• Spider-Verse Halftones  • Manga 45° Hatch")
-        pbox.label(text="• 90s Retro OVA Anime     • Watercolor Wash")
-        pbox.label(text="• Arcane Hand-Painted     • Cyberpunk Neon")
+        pbox.label(text="Pro v2.0 Unlocks 10 Styles + Cel-Glass + GPv3:", icon="SOLO_ON")
+        pbox.label(text="• Shinkai Cinema & Lo-Fi Night  • Anime Cel-Glass")
+        pbox.label(text="• Spider-Verse Halftones        • Manga 45° Hatch")
+        pbox.label(text="• 1-Click Convert/Revert Scene  • Arcane & OVA")
         prow = pbox.row()
         prow.scale_y = 1.25
         op = prow.operator("wm.url_open", text="Unlock Pro — $14.25 (25% OFF)", icon="URL")
