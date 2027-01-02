@@ -1,34 +1,29 @@
-# ToonForge Lite v1.1.0 — Free 1-Click Anime & Ghibli Cel Shader for Blender 4.2 – 5.3+
+# ToonForge Lite v2.0 (Free Blender 4.2 – 5.3+ Extension)
 
-![ToonForge Lite Cover](assets/cover.png)
+1-click **Anime & Ghibli NPR Cel Shader** for Blender 4.2 – 5.3+ (EEVEE Next), now rebuilt in **v2.0.0** with **Light-Hue Preserving Cel Shading**, **Smart Emissive & Glass Protection**, **Anime Face Normal Smoother**, and **Shadow-Free Outlines**.
 
-Stop wiring 40-node NPR shader graphs by hand. **ToonForge Lite** non-destructively converts any PBR mesh or character (VRoid, Mixamo, GLB, FBX) into **Japanese Cel Anime** or **Ghibli Painterly** shading in **1 click** inside real-time **Blender 4.2 – 5.3+ EEVEE**.
+![ToonForge v2.0 Showcase](images/toonforge_v2_qa_grid.png)
 
-## What's New in v1.1.0
-- **1-Click Fix Anime Face Shadows**: Eliminates harsh jagged nose/cheek cel shadows on VRoid & anime heads via an automatic hidden spherical `DATA_TRANSFER` custom-normal proxy with a live `Smoothness` slider.
-- **VRoid-Safe Smart Auto-Outline Guard**: Automatically skips alpha-cutout eyelash/eyebrow/eye-highlight cards and clamps outline thickness to mesh scale so character faces never get buried by thick ink shells.
-- **Live Sun Angle & Elevation Dials**: Sweep cel shadows across your character directly from the `ToonForge` N-panel, plus a 1-click **Sharp Anime vs. Soft Ghibli Shadows** toggle.
-- **Sync Look to All Selected Materials**: Copy shadow threshold, softness, tint, brush, and rim settings across multi-material characters in one click while preserving every slot's unique textures.
+## What's New in v2.0.0
 
-## Core Features (100% Free, GPL-3.0)
-- **2 Production-Ready NPR Styles**: Japanese Cel Anime + Ghibli Painterly Brush
-- **Preserves Your Existing Textures & Alpha**: Automatically keeps linked Base Color maps AND transparent eyebrows/eyelashes/hair cards intact
-- **Shadow-Free Inverted-Hull Outlines**: Live ink color & thickness sliders
-- **1-Click Anime Light Rig & Stylized Sky**
-- **100% Non-Destructive**: Click **Revert to Original PBR** anytime to restore your original Principled BSDF materials cleanly
+- **Light-Hue Preserving Cel Shading (`Light Color Tint`)**: Warm 2600K desk lamps, glowing monitors, and cool moonlight now tint your anime cel bands naturally instead of flattening all lights to monochrome!
+- **Smart Emissive & Glass Protection**: Pure light bulbs, screens, and clear glass windows are automatically protected — and hybrid emissive shaders (CRT monitors, lanterns, neon vents) keep their live glow intact via non-destructive `Add Shader`.
+- **Smarter Tiny-Prop Outlines**: Adaptive thickness clamping keeps fine props (mechanical keycaps, cables, books) razor-sharp without clumping black, and auto-skips emissive & glass meshes.
+- **Included Free Tools**: `Japanese Cel Anime` & `Ghibli Painterly` presets, 1-Click Anime Face Normal Smoother, Live Sun Angle/Elevation Dials & 1-Click Revert to PBR.
 
-## Installation (Blender 4.2 – 5.3+)
-1. Download **`polyforge_toonforge_lite-1.1.0.zip`** from [**Releases**](https://github.com/PolyForgeWorks/ToonForge-Lite/releases/latest) (also available on [Gumroad](https://polyforgeworks.gumroad.com/l/toonforge-lite) & [itch.io](https://polyforgeworks.itch.io/toonforge-lite)).
-2. Open Blender → `Edit` → `Preferences` → `Get Extensions` → Top-right arrow (`v`) → **`Install from Disk...`**
-3. Select the `.zip` file, then press **`N`** in the 3D Viewport → **`ToonForge`** tab.
+## Free Lite vs. Pro v2.0
 
-## Video Tutorial (2.5 Min Real-Time Demo)
-Watch how to turn any anime character from PBR to Cel Anime in 1 click without breaking eyebrows:
-- https://youtu.be/HwlKFR_c1lk
+| Feature | **Lite v2.0 (Free, GPL-3.0)** | **Pro v2.0 ($14.25 w/ code `LITE2PRO25`)** |
+| :--- | :---: | :---: |
+| Light-Hue Preserving Cel Core + Smart Emissive Protection | Included | Included |
+| Anime Face Normal Smoother + Live Sun Dial | Included | Included |
+| NPR Studio Styles | 2 Core Styles | **10 Master Styles** (+**Shinkai Golden Cinema**, **Lo-Fi Cozy Night**, Spider-Verse Halftones, Manga 45° Hatching, Arcane, Cyberpunk, 90s OVA, Watercolor) |
+| **Anime Cel-Glass Auto-Converter** (Smooth Blended Glass) | Preserves original glass | **Converts to Stylized Anime Cel-Glass** |
+| 1-Click **Convert & Revert Entire Scene** + Per-Object Outline Exclude | Selected Objects | **Full Scene + GPv3 Line Art + Sketchy Boil** |
 
----
+- **Download Free Lite v2.0.0**: [Latest Release](https://github.com/PolyForgeWorks/ToonForge-Lite/releases/latest)
+- **Upgrade to ToonForge Pro v2.0 (25% OFF — `$14.25`)**: [Gumroad (`LITE2PRO25`)](https://polyforgeworks.gumroad.com/l/toonforge-pro/LITE2PRO25)
+- **Live Interactive Showcase**: [polyforgeworks.github.io/#toonforge](https://polyforgeworks.github.io/#toonforge)
 
-## Upgrade to ToonForge Pro v1.1.0 (25% OFF for Lite Users — $14.25)
-Need all **8 Master NPR Styles** — including **90s Retro OVA Anime**, **Watercolor Gouache**, **Spider-Verse Comic Halftones**, **Manga Ink & 45° Cross-Hatching**, **Arcane Hand-Painted**, **Cyberpunk Neon**, plus **GPv3 Line Art** outlines?
-- [**Unlock ToonForge Pro v1.1 — $14.25 (25% OFF with code `LITE2PRO25`)**](https://polyforgeworks.gumroad.com/l/toonforge-pro/LITE2PRO25)
-- Try live Before/After sliders: [https://polyforgeworks.github.io](https://polyforgeworks.github.io)
+## Support & Bug Reports
+Open an issue on [GitHub Issues](https://github.com/PolyForgeWorks/ToonForge-Lite/issues) or email `codesummer369@gmail.com`.
